@@ -1,0 +1,13 @@
+{
+  "name": "ckb-payment-uri",
+  "version": "0.1.0",
+  "description": "Reference parser and test vectors for the nervos: CKB payment URI scheme",
+  "type": "module",
+  "main": "reference/ckb-uri.mjs",
+  "exports": "./reference/ckb-uri.mjs",
+  "files": ["reference/ckb-uri.mjs", "reference/vectors.json"],
+  "scripts": { "test": "node --test reference/ckb-uri.test.mjs" },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "private": true
+}

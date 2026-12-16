@@ -1,0 +1,80 @@
+{
+  "comment": "Test vectors for the nervos: CKB payment URI scheme. MAINNET/TESTNET below are the RFC 0021 example lock (secp256k1_blake160, args 0xb39bbc0b3673c7d36450bc14cfcdad2d559c6c64) in full format; addresses cross-checked against an independent RFC 0021 implementation.",
+  "valid": [
+    {
+      "name": "address only",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4",
+      "expect": { "network": "mainnet", "format": "full", "hashType": "type", "args": "0xb39bbc0b3673c7d36450bc14cfcdad2d559c6c64", "minimumCapacityShannons": "6100000000" }
+    },
+    {
+      "name": "amount with two fraction digits",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=100.50",
+      "expect": { "amountShannons": "10050000000" }
+    },
+    {
+      "name": "amount at full shannon precision",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=61.00000001",
+      "expect": { "amountShannons": "6100000001" }
+    },
+    {
+      "name": "testnet address with UTF-8 data",
+      "uri": "nervos:ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqgutnjd?amount=74&data=INV-2026-0042",
+      "expect": { "network": "testnet", "amountShannons": "7400000000", "dataHex": "0x494e562d323032362d30303432", "minimumCapacityShannons": "7400000000" }
+    },
+    {
+      "name": "hex data",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=65&data=0xdeadbeef",
+      "expect": { "dataHex": "0xdeadbeef", "minimumCapacityShannons": "6500000000" }
+    },
+    {
+      "name": "uppercase URI from a QR alphanumeric-mode code (0X prefix still means hex)",
+      "uri": "NERVOS:CKB1QZDA0CR08M85HC8JLNFP3ZER7XULEJYWT49KT2RR0VTHYWAA50XWSQDNNW7QKDNNCLFKG59UZN8UMTFD2KWXCEQXWQUC4?AMOUNT=65&DATA=0XDEADBEEF",
+      "expect": { "network": "mainnet", "amountShannons": "6500000000", "dataHex": "0xdeadbeef" }
+    },
+    {
+      "name": "percent-encoded text; '+' is a literal plus, not a space",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?data=Table%207+tip&label=Caf%C3%A9%20Nervos&message=Lunch%20%26%20coffee",
+      "expect": { "dataHex": "0x5461626c6520372b746970", "label": "Café Nervos", "message": "Lunch & coffee" }
+    },
+    {
+      "name": "unknown optional parameter is ignored",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=70&somethingnew=1",
+      "expect": { "amountShannons": "7000000000", "extensions": [["somethingnew", "1"]] }
+    },
+    {
+      "name": "deprecated short address is accepted",
+      "uri": "nervos:ckb1qyqt8xaupvm8837nv3gtc9x0ekkj64vud3jqfwyw5v?amount=61",
+      "expect": { "format": "short", "codeHash": "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8", "args": "0xb39bbc0b3673c7d36450bc14cfcdad2d559c6c64" }
+    },
+    {
+      "name": "empty data is the same as no data",
+      "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?data=0x",
+      "expect": { "dataHex": null, "minimumCapacityShannons": "6100000000" }
+    }
+  ],
+  "invalid": [
+    { "name": "wrong scheme", "uri": "ckb:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4", "error": "NOT_NERVOS_URI" },
+    { "name": "authority form", "uri": "nervos://ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4", "error": "INVALID_URI" },
+    { "name": "missing address", "uri": "nervos:?amount=1", "error": "MISSING_ADDRESS" },
+    { "name": "bad checksum (last character changed)", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc5", "error": "INVALID_ADDRESS" },
+    { "name": "mixed-case address", "uri": "nervos:ckb1QZDA0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4", "error": "INVALID_ADDRESS" },
+    { "name": "deprecated bech32 full format (0x04)", "uri": "nervos:ckb1qjda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xw3vumhs9nvu786dj9p0q5elx66t24n3kxgj53qks", "error": "INVALID_ADDRESS" },
+    { "name": "full-format payload with a bech32 (not bech32m) checksum", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqnjssah", "error": "INVALID_ADDRESS" },
+    { "name": "short-format payload with 21 bytes of args", "uri": "nervos:ckb1qyqt8xaupvm8837nv3gtc9x0ekkj64vud3jqqdx7dww", "error": "INVALID_ADDRESS" },
+    { "name": "testnet address in a mainnet wallet", "uri": "nervos:ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqgutnjd", "walletNetwork": "mainnet", "error": "NETWORK_MISMATCH" },
+    { "name": "amount with more than 8 decimals", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=1.000000001", "error": "INVALID_AMOUNT" },
+    { "name": "amount in exponent form", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=1e2", "error": "INVALID_AMOUNT" },
+    { "name": "amount with comma separator", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=1,000", "error": "INVALID_AMOUNT" },
+    { "name": "zero amount", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=0.00", "error": "INVALID_AMOUNT" },
+    { "name": "amount above u64 shannons", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=184467440737.09551616", "error": "INVALID_AMOUNT" },
+    { "name": "duplicate amount", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=1&amount=1", "error": "DUPLICATE_PARAMETER" },
+    { "name": "duplicate key differing only by case", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?data=a&DATA=b", "error": "DUPLICATE_PARAMETER" },
+    { "name": "odd-length hex data", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?data=0xabc", "error": "INVALID_DATA" },
+    { "name": "0x prefix followed by non-hex", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?data=0xinvoice", "error": "INVALID_DATA" },
+    { "name": "unknown required parameter", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=70&req-udt=0x01", "error": "UNSUPPORTED_REQUIRED_PARAMETER" },
+    { "name": "malformed percent escape", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?message=100%", "error": "INVALID_ENCODING" },
+    { "name": "percent-decodes to invalid UTF-8", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?data=%FF", "error": "INVALID_ENCODING" },
+    { "name": "data larger than the wallet limit (257 bytes, limit 256)", "uri": "GENERATED:data-257", "error": "DATA_TOO_LARGE" },
+    { "name": "fragment present", "uri": "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4?amount=1#x", "error": "INVALID_URI" }
+  ]
+}
