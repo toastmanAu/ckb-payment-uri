@@ -225,13 +225,17 @@ export function minimumCapacityShannons(parsed) {
 }
 
 /**
- * Characters that must not reach a confirmation screen raw: controls (Cc), format characters (Cf:
- * bidi marks and overrides, zero-width characters, the BOM, the soft hyphen), line and paragraph
- * separators (Zl, Zp), private use (Co) and unassigned code points (Cn). Using Unicode categories
- * rather than a list means new invisible characters are covered too. Cf includes the zero-width
- * joiner, so some emoji sequences are flagged as well; that errs on the safe side.
+ * Characters that must not reach a confirmation screen raw, because they render as nothing or as
+ * blank space, or reorder the text around them:
+ * - Unicode categories Cc (controls), Cf (format: bidi marks and overrides, zero-width characters,
+ *   the BOM, the soft hyphen), Zl and Zp (line/paragraph separators), Co (private use), Cn (unassigned);
+ * - Default_Ignorable_Code_Point (Hangul fillers, the combining grapheme joiner, variation selectors);
+ * - every space separator (Zs) except U+0020, and the Braille blank U+2800.
+ * Defining these by property rather than by list covers characters added in later Unicode versions.
+ * Some emoji sequences (zero-width joiner, variation selector 16) are flagged too; that errs on the safe side.
  */
-const UNSAFE_DISPLAY = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]/u;
+const UNSAFE_DISPLAY =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Default_Ignorable_Code_Point}\u2800]|(?!\u0020)\p{Zs}/u;
 const UNSAFE_DISPLAY_ALL = new RegExp(UNSAFE_DISPLAY.source, "gu");
 
 /** True when `text` contains a character that can hide or reorder what the user sees. */
@@ -242,7 +246,8 @@ export function hasUnsafeDisplayChars(text) {
 /** How a wallet should show `data`: text when it is printable UTF-8, otherwise hex. */
 export function describeData(bytes) {
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    // ignoreBOM keeps a leading U+FEFF in `text` so it is caught below (the default silently strips it).
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     if (!hasUnsafeDisplayChars(text)) return { kind: "text", text, hex: toHex(bytes) };
   } catch { /* fall through */ }
   return { kind: "binary", hex: toHex(bytes) };

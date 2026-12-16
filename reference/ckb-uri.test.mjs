@@ -54,6 +54,10 @@ const SPOOF_CHARS = {
   "ZWNJ U+200C": "\u200C", "LRM U+200E": "\u200E", "RLM U+200F": "\u200F",
   "LRO U+202D": "\u202D", "RLI U+2067": "\u2067", "BOM U+FEFF": "\uFEFF",
   "line separator U+2028": "\u2028", "private use U+E000": "\uE000",
+  // Not Cc/Cf but still blank or invisible (Default_Ignorable_Code_Point, Braille blank, non-ASCII spaces).
+  "CGJ U+034F": "\u034F", "Hangul filler U+3164": "\u3164", "Hangul choseong filler U+115F": "\u115F",
+  "variation selector U+FE00": "\uFE00", "Braille blank U+2800": "\u2800",
+  "no-break space U+00A0": "\u00A0", "ideographic space U+3000": "\u3000",
 };
 
 for (const [name, ch] of Object.entries(SPOOF_CHARS)) {
@@ -63,8 +67,7 @@ for (const [name, ch] of Object.entries(SPOOF_CHARS)) {
   test(`describeText flags label/message text containing ${name}`, () => {
     const d = describeText(`Official${ch}Store`);
     assert.equal(d.safe, false);
-    assert.ok(!/[\u061C\u00AD\u200B-\u200F\u2028\u202A-\u202E\u2066-\u2069\uE000\uFEFF]/u.test(d.escaped),
-      "escaped form must not contain the raw character");
+    assert.ok(!d.escaped.includes(ch), "escaped form must not contain the raw character");
     assert.match(d.escaped, /\\u\{[0-9A-F]+\}/);
   });
 }
@@ -80,4 +83,16 @@ test("parsed label and message can be screened with describeText", () => {
   const p = parseCkbUri(`${addr}?label=Official%E2%80%AEerotS&message=hi`);
   assert.equal(describeText(p.label).safe, false);
   assert.equal(describeText(p.message).safe, true);
+});
+
+test("describeData shows data with a LEADING byte order mark as hex (TextDecoder strips it by default)", () => {
+  const bytes = Uint8Array.from([0xef, 0xbb, 0xbf, ...new TextEncoder().encode("INV-42")]);
+  assert.equal(describeData(bytes).kind, "binary");
+});
+
+test("describeData text, when shown, re-encodes to exactly the data bytes", () => {
+  const bytes = new TextEncoder().encode("INV-2026-0042 Café");
+  const d = describeData(bytes);
+  assert.equal(d.kind, "text");
+  assert.deepEqual(new TextEncoder().encode(d.text), bytes);
 });

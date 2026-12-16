@@ -184,11 +184,20 @@ Before signing, the wallet MUST show the user:
 
 The wallet SHOULD also show `label` and `message`, and SHOULD say when the payee lock is not one it recognizes (see [Security Considerations](#security-considerations)). A wallet MUST NOT display `label` or `message` with unsafe display characters intact: it either shows each such character as a visible escape (for example `\u{202E}`) or does not show the value.
 
+A wallet MUST NOT sign or send a transaction from a `nervos:` URI without the user's explicit authorization.
+
 #### Unsafe Display Characters
 
-An unsafe display character is any code point in the Unicode general categories Cc (controls), Cf (format characters, including bidirectional marks, embeddings, overrides and isolates, zero-width characters, the byte order mark and the soft hyphen), Zl and Zp (line and paragraph separators), Co (private use) or Cn (unassigned). These can hide text or reorder it so that it reads as something else. Defining them by category instead of by a list means characters added in later Unicode versions are covered too. Cf includes the zero-width joiner used in some emoji sequences, so such text is treated as unsafe; this errs on the side of safety.
+An unsafe display character is any code point that renders as nothing or as blank space, or that changes the order of the text around it. Specifically, it is a code point that:
 
-A wallet MUST NOT sign or send a transaction from a `nervos:` URI without the user's explicit authorization.
+- is in the Unicode general category Cc (controls), Cf (format characters, including bidirectional marks, embeddings, overrides and isolates, zero-width characters, the byte order mark and the soft hyphen), Zl or Zp (line and paragraph separators), Co (private use) or Cn (unassigned);
+- has the Unicode property Default_Ignorable_Code_Point (for example the Hangul fillers, the combining grapheme joiner and the variation selectors);
+- is a space separator (category Zs) other than U+0020 SPACE; or
+- is U+2800 BRAILLE PATTERN BLANK.
+
+These can hide text, or make one string read as another. Defining them by property instead of by a list means characters added in later Unicode versions are covered too. Some emoji sequences use the zero-width joiner or a variation selector and so are treated as unsafe; this errs on the side of safety.
+
+When checking text `data`, a leading U+FEFF MUST be kept and checked, not removed as a byte order mark. Many UTF-8 decoders remove it by default, so that bytes the user did not see would be written on chain.
 
 ### Producer Requirements
 
