@@ -180,9 +180,13 @@ Before signing, the wallet MUST show the user:
 - the payee address, in full or with a clearly marked truncation in the middle,
 - the network, if it is not mainnet,
 - the amount,
-- the `data`, if any: as text when it is printable UTF-8, otherwise as hex, labelled as data that will be stored publicly on chain. Text containing control characters or bidirectional-override characters SHOULD be shown as hex.
+- the `data`, if any: as text when it is printable UTF-8, otherwise as hex, labelled as data that will be stored publicly on chain. Text containing any [unsafe display character](#unsafe-display-characters) SHOULD be shown as hex.
 
-The wallet SHOULD also show `label` and `message`, and SHOULD say when the payee lock is not one it recognizes (see [Security Considerations](#security-considerations)).
+The wallet SHOULD also show `label` and `message`, and SHOULD say when the payee lock is not one it recognizes (see [Security Considerations](#security-considerations)). A wallet MUST NOT display `label` or `message` with unsafe display characters intact: it either shows each such character as a visible escape (for example `\u{202E}`) or does not show the value.
+
+#### Unsafe Display Characters
+
+An unsafe display character is any code point in the Unicode general categories Cc (controls), Cf (format characters, including bidirectional marks, embeddings, overrides and isolates, zero-width characters, the byte order mark and the soft hyphen), Zl and Zp (line and paragraph separators), Co (private use) or Cn (unassigned). These can hide text or reorder it so that it reads as something else. Defining them by category instead of by a list means characters added in later Unicode versions are covered too. Cf includes the zero-width joiner used in some emoji sequences, so such text is treated as unsafe; this errs on the side of safety.
 
 A wallet MUST NOT sign or send a transaction from a `nervos:` URI without the user's explicit authorization.
 
@@ -216,7 +220,7 @@ A full-format address is about 97 characters, so producers SHOULD keep text valu
 - **Arbitrary lock scripts.** A full-format address can encode any lock script, including one nobody can unlock, which in effect burns the payment. Wallets SHOULD name the lock when they recognize it (for example the genesis secp256k1 and multisig locks, anyone-can-pay, Omnilock) and SHOULD warn when they do not.
 - **Replaced QR codes.** A QR code printed or displayed at a merchant can be covered by an attacker's code. This scheme cannot prevent that. Wallets SHOULD show the payee address clearly enough for it to be compared with the merchant's own display.
 - **Data is public and permanent.** `data` is published on chain and stays in transaction history after the cell is spent. Producers MUST NOT put personal information, secrets or authentication material in it, and wallets MUST say that it will be public (see [User Confirmation](#user-confirmation)).
-- **Display attacks through `data`.** Text `data` can contain bidirectional-override or control characters that make it look like something else. Wallets SHOULD show such data as hex (see [User Confirmation](#user-confirmation)).
+- **Display attacks.** Text in `data`, `label` or `message` can contain invisible or direction-changing characters that make it read as something else, for example a `label` that renders as "Official Store". Wallets handle these as described in [Unsafe Display Characters](#unsafe-display-characters).
 - **Amount tampering.** Wallets MUST NOT round, re-scale or "fix" an invalid amount. Rejecting is the only safe response.
 - **Resource limits.** Wallets SHOULD limit the total URI length they process (for example 4 KiB) and MAY reject `data` above their limit (see [`data`](#data)).
 - **Linkability.** Like any on-chain payment request, a reused `nervos:` URI links every payment to the same lock. Payees that want unlinkable payments SHOULD use a fresh address per request. Unique `data` deliberately links a payment to an off-chain record, and anyone who knows that record's format can make the same link.

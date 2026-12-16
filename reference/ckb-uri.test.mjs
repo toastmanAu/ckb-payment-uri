@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseCkbUri, minimumCapacityShannons, describeData, toHex } from "./ckb-uri.mjs";
+import { parseCkbUri, minimumCapacityShannons, describeData, describeText, toHex } from "./ckb-uri.mjs";
 
 const vectors = JSON.parse(readFileSync(new URL("./vectors.json", import.meta.url), "utf8"));
 const BASE = "nervos:ckb1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdnnw7qkdnnclfkg59uzn8umtfd2kwxceqxwquc4";
@@ -46,4 +46,38 @@ test("a URLSearchParams decoder would corrupt '+' (why the spec forbids form dec
   const raw = "data=Table%207+tip";
   assert.equal(new URLSearchParams(raw).get("data"), "Table 7 tip");
   assert.equal(new TextDecoder().decode(parseCkbUri(`${BASE}?${raw}`).data), "Table 7+tip");
+});
+
+// Invisible and direction-changing characters that a hand-picked list tends to miss.
+const SPOOF_CHARS = {
+  "ALM U+061C": "\u061C", "soft hyphen U+00AD": "\u00AD", "ZWSP U+200B": "\u200B",
+  "ZWNJ U+200C": "\u200C", "LRM U+200E": "\u200E", "RLM U+200F": "\u200F",
+  "LRO U+202D": "\u202D", "RLI U+2067": "\u2067", "BOM U+FEFF": "\uFEFF",
+  "line separator U+2028": "\u2028", "private use U+E000": "\uE000",
+};
+
+for (const [name, ch] of Object.entries(SPOOF_CHARS)) {
+  test(`describeData shows data containing ${name} as hex`, () => {
+    assert.equal(describeData(new TextEncoder().encode(`INV${ch}42`)).kind, "binary");
+  });
+  test(`describeText flags label/message text containing ${name}`, () => {
+    const d = describeText(`Official${ch}Store`);
+    assert.equal(d.safe, false);
+    assert.ok(!/[\u061C\u00AD\u200B-\u200F\u2028\u202A-\u202E\u2066-\u2069\uE000\uFEFF]/u.test(d.escaped),
+      "escaped form must not contain the raw character");
+    assert.match(d.escaped, /\\u\{[0-9A-F]+\}/);
+  });
+}
+
+test("describeText passes ordinary text, including non-Latin scripts and emoji, unchanged", () => {
+  for (const t of ["Café Nervos", "Lunch & coffee", "咖啡店", "متجر", "☕ 🙂"]) {
+    assert.deepEqual(describeText(t), { safe: true, text: t, escaped: t });
+  }
+});
+
+test("parsed label and message can be screened with describeText", () => {
+  const addr = vectors.valid[0].uri.split("?")[0];
+  const p = parseCkbUri(`${addr}?label=Official%E2%80%AEerotS&message=hi`);
+  assert.equal(describeText(p.label).safe, false);
+  assert.equal(describeText(p.message).safe, true);
 });

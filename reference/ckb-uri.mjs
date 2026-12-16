@@ -224,18 +224,38 @@ export function minimumCapacityShannons(parsed) {
   return BigInt(8 + 32 + 1 + argsLen + dataLen) * SHANNONS_PER_CKB;
 }
 
+/**
+ * Characters that must not reach a confirmation screen raw: controls (Cc), format characters (Cf:
+ * bidi marks and overrides, zero-width characters, the BOM, the soft hyphen), line and paragraph
+ * separators (Zl, Zp), private use (Co) and unassigned code points (Cn). Using Unicode categories
+ * rather than a list means new invisible characters are covered too. Cf includes the zero-width
+ * joiner, so some emoji sequences are flagged as well; that errs on the safe side.
+ */
+const UNSAFE_DISPLAY = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]/u;
+const UNSAFE_DISPLAY_ALL = new RegExp(UNSAFE_DISPLAY.source, "gu");
+
+/** True when `text` contains a character that can hide or reorder what the user sees. */
+export function hasUnsafeDisplayChars(text) {
+  return UNSAFE_DISPLAY.test(text);
+}
+
 /** How a wallet should show `data`: text when it is printable UTF-8, otherwise hex. */
 export function describeData(bytes) {
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    const unsafe = [...text].some((ch) => {
-      const c = ch.codePointAt(0);
-      return c < 0x20 || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029 ||
-        (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069); // controls + bidi overrides
-    });
-    if (!unsafe) return { kind: "text", text, hex: toHex(bytes) };
+    if (!hasUnsafeDisplayChars(text)) return { kind: "text", text, hex: toHex(bytes) };
   } catch { /* fall through */ }
   return { kind: "binary", hex: toHex(bytes) };
+}
+
+/**
+ * How a wallet should show `label` or `message`. `escaped` replaces each unsafe character with
+ * a visible `\u{XXXX}` so the user sees that it is there; when `safe` is true it equals `text`.
+ */
+export function describeText(text) {
+  const escaped = text.replace(UNSAFE_DISPLAY_ALL, (ch) =>
+    `\\u{${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}}`);
+  return { safe: escaped === text, text, escaped };
 }
 
 export { toHex };
